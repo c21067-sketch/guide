@@ -27,7 +27,7 @@
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:16.5px/1.72 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;min-height:100vh}
 /* 배경의 빛 덩어리 */
-.aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;transform:translateZ(0);contain:strict}
 .aura i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
 .aura i:nth-child(1){width:60vmax;height:60vmax;background:var(--b1);top:-22vmax;left:-18vmax}
 .aura i:nth-child(2){width:50vmax;height:50vmax;background:var(--b2);top:30vh;right:-22vmax;opacity:.42}
@@ -88,6 +88,13 @@ footer{margin-top:22px;text-align:center;font-size:13px;color:var(--tx3)}
 .top{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:var(--tx);text-decoration:none;opacity:0;transform:translateY(10px);transition:.25s;z-index:6}
 .top.show{opacity:1;transform:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:color-mix(in srgb,var(--bg) 88%,white)}}
+/* 휴대폰: 큰 카드의 실시간 블러를 빼서 스크롤을 가볍게 */
+@media (max-width:899px),(pointer:coarse){
+ :root{--card:rgba(18,24,40,.80)}
+ section.card.glass,header.hero.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
+ section.card.glass::before,header.hero.glass::before{mix-blend-mode:normal;opacity:.5}
+}
+@media (max-width:899px) and (prefers-color-scheme:light),(pointer:coarse) and (prefers-color-scheme:light){:root{--card:rgba(255,255,255,.84)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media (min-width:700px){section.card{padding:30px 30px 26px}header.hero{padding:38px 34px 32px}}
 </style>
@@ -288,15 +295,24 @@ footer{margin-top:22px;text-align:center;font-size:13px;color:var(--tx3)}
 <a class="top glass" href="#" aria-label="맨 위로">↑</a>
 <script>
 (function(){
- var links=[].slice.call(document.querySelectorAll('nav.toc a')),top=document.querySelector('.top');
+ var row=document.querySelector('nav.toc .row'),top=document.querySelector('.top');
+ var links=[].slice.call(document.querySelectorAll('nav.toc a'));
  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
- function onScroll(){
-  var y=window.scrollY+120,cur=0;
-  secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
-  links.forEach(function(a,i){var on=i===cur;if(on!==a.classList.contains('on')){a.classList.toggle('on',on);if(on)a.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}});
+ var cur=-1,ticking=false;
+ function update(){
+  ticking=false;
+  var idx=0;
+  secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=120)idx=i});
+  if(idx!==cur){
+   cur=idx;
+   links.forEach(function(a,i){a.classList.toggle('on',i===idx)});
+   var a=links[idx];
+   if(a&&row){row.scrollTo({left:a.offsetLeft-row.offsetLeft-(row.clientWidth-a.offsetWidth)/2,behavior:'smooth'})}
+  }
   top.classList.toggle('show',window.scrollY>600);
  }
- window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+ window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true});
+ update();
  top.addEventListener('click',function(e){e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})});
 })();
 </script>
